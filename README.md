@@ -9,6 +9,8 @@
 </div>
 
 ---
+https://golliasblack.github.io/Prognos/
+---
 
 Prognos prevê quando um componente vai falhar e explica por quê. Funciona em uma única tela de chat: o mantenedor conversa, anexa fotos e documentos, e a IA aciona sozinha as ferramentas de engenharia de que precisa.
 
