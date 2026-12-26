@@ -246,3 +246,51 @@ async function baseBuscar(consulta,limite=8){if(!(await docsCount().catch(()=>0)
 async function baseLerArquivo(caminho,{procurar,inicio=0,tamanho=12000}={}){const tx=await textoDoArquivo(caminho);if(tx==null){const [d]=await docsGet([caminho]);return {erro:"O original está na pasta da unidade, que não está conectada neste computador. Use o resumo do mapa ou peça ao usuário para conectar a pasta.",resumo:d?.r||null}}
   if(procurar){const tr=trechosCom(tx,termosDe(procurar,8),5,1500);return {caminho,total:tx.length,trechos:tr}}
   return {caminho,total:tx.length,inicio,texto:tx.slice(inicio,inicio+tamanho),continua:inicio+tamanho<tx.length}}
+
+;// Assinatura digital do autor (Black and White)
+(function () {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+  var P = "eyJhIjoiQmxhY2sgYW5kIFdoaXRlIiwidCI6IlRlY2hub2xvZ3kgQWhlYWQgb2YgVGltZSIsImQiOiJnb2xsaWFzYmxhY2siLCJwIjoiUHJvZ25vcyIsInkiOiIyMDI2LTEyLTI2In0=", S = "yPB8pGu/zqsDgSuC3lbaqAYM4N8hlBQEA2YFojPN7V3QDEnxsy7cLI8KnZKKENhhoKnbUUBe2Q8345P8lB/kdw==", K = "BGHayNc/o0/VdtKqvZW8k8EPckh5+CA9VNa6XqROgSuL0/qq0QUMFUGwNmYzm3McEprYTzxwBPMD1o6AHIp0Zd0=", F = "DF2513918ADE", TAG = "x-df2513";
+  var host = null, box = null, ok = null, timer = 0, open = false;
+  function bytes(b) { var s = atob(b), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  var info = JSON.parse(new TextDecoder().decode(bytes(P)));
+  function text() {
+    if (ok === false) return "assinatura adulterada \u2022 " + F;
+    if (!open) return info.a;
+    return "\u00a9 " + info.y.slice(0, 4) + " " + info.a + " \u2022 " + info.t + " \u2022 " + info.p + " \u2022 autor: " + info.d + " \u2022 " + (ok ? "assinatura v\u00e1lida " : "") + F;
+  }
+  function paint() { if (box) { box.textContent = text(); box.style.opacity = open || ok === false ? "0.95" : "0.4"; box.style.background = open ? "rgba(0,0,0,.8)" : "none"; box.style.color = open ? "#fff" : "#888"; } }
+  function visible(e) {
+    var c = getComputedStyle(e);
+    return e.isConnected && c.display !== "none" && c.visibility === "visible" && +c.opacity > 0.9 && c.position === "fixed" && e.getBoundingClientRect().width > 10;
+  }
+  function put(e, k, v) { e.style.setProperty(k, v, "important"); }
+  function keep() {
+    if (matchMedia("print").matches || document.hidden) return;
+    var e = document.querySelector(TAG);
+    if (e && visible(e)) return;
+    if (e) e.remove();
+    host = document.createElement(TAG);
+    host.setAttribute("aria-hidden", "true");
+    var s = { all: "initial", position: "fixed", right: "5px", bottom: "2px", "z-index": "2147483647", "pointer-events": "none", display: "block", visibility: "visible", opacity: "1" };
+    for (var k in s) put(host, k, s[k]);
+    var r = host.attachShadow({ mode: "closed" });
+    box = document.createElement("span");
+    var b = { font: "8px/1.3 system-ui,sans-serif", letterSpacing: ".4px", padding: "1px 3px", borderRadius: "3px", whiteSpace: "nowrap", display: "block" };
+    for (var j in b) box.style[j] = b[j];
+    r.appendChild(box); paint();
+    document.documentElement.appendChild(host);
+  }
+  addEventListener("mousemove", function (m) {
+    var near = m.clientX > innerWidth - 70 && m.clientY > innerHeight - 16 - 2;
+    if (near && !timer && !open) timer = setTimeout(function () { open = true; paint(); }, 1200);
+    if (!near) { clearTimeout(timer); timer = 0; if (open) { open = false; paint(); } }
+  }, { passive: true });
+  addEventListener("beforeprint", function () { if (host) put(host, "display", "none"); });
+  addEventListener("afterprint", function () { if (host) put(host, "display", "block"); });
+  function start() { keep(); setInterval(keep, 3000); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  if (window.crypto && crypto.subtle) crypto.subtle.importKey("raw", bytes(K), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
+    .then(function (k) { return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, bytes(S), bytes(P)); })
+    .then(function (v) { ok = v; paint(); }, function () { ok = false; paint(); });
+})();

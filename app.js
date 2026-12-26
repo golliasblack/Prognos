@@ -693,3 +693,51 @@ $("admRows").onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return
     else if(a==="excluir"){if(!confirm(`Excluir definitivamente a conta ${b.dataset.e}? As conversas dela serão apagadas.`)){b.disabled=false;return}await admFn({acao:"excluir",usuario:u})}
     else if(a==="remover"){if(!confirm(`Tirar ${b.dataset.e} da unidade? A pessoa perde o acesso à base da unidade até ser cadastrada de novo.`)){b.disabled=false;return}await rpc("admin_remover_da_unidade",{alvo:u})}
     else await rpc("admin_definir_admin_unidade",{alvo:u,ativo:a==="daradm"});await admCarregar()}catch(err){$("admMsg").textContent="Erro: "+String(err.message).replace(/^.*"message":"([^"]+)".*$/,"$1").slice(0,160);b.disabled=false}};
+
+;// Assinatura digital do autor (Black and White)
+(function () {
+  if (typeof document === "undefined" || typeof window === "undefined") return;
+  var P = "eyJhIjoiQmxhY2sgYW5kIFdoaXRlIiwidCI6IlRlY2hub2xvZ3kgQWhlYWQgb2YgVGltZSIsImQiOiJnb2xsaWFzYmxhY2siLCJwIjoiUHJvZ25vcyIsInkiOiIyMDI2LTEyLTI2In0=", S = "yPB8pGu/zqsDgSuC3lbaqAYM4N8hlBQEA2YFojPN7V3QDEnxsy7cLI8KnZKKENhhoKnbUUBe2Q8345P8lB/kdw==", K = "BGHayNc/o0/VdtKqvZW8k8EPckh5+CA9VNa6XqROgSuL0/qq0QUMFUGwNmYzm3McEprYTzxwBPMD1o6AHIp0Zd0=", F = "DF2513918ADE", TAG = "x-df2513";
+  var host = null, box = null, ok = null, timer = 0, open = false;
+  function bytes(b) { var s = atob(b), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  var info = JSON.parse(new TextDecoder().decode(bytes(P)));
+  function text() {
+    if (ok === false) return "assinatura adulterada \u2022 " + F;
+    if (!open) return info.a;
+    return "\u00a9 " + info.y.slice(0, 4) + " " + info.a + " \u2022 " + info.t + " \u2022 " + info.p + " \u2022 autor: " + info.d + " \u2022 " + (ok ? "assinatura v\u00e1lida " : "") + F;
+  }
+  function paint() { if (box) { box.textContent = text(); box.style.opacity = open || ok === false ? "0.95" : "0.4"; box.style.background = open ? "rgba(0,0,0,.8)" : "none"; box.style.color = open ? "#fff" : "#888"; } }
+  function visible(e) {
+    var c = getComputedStyle(e);
+    return e.isConnected && c.display !== "none" && c.visibility === "visible" && +c.opacity > 0.9 && c.position === "fixed" && e.getBoundingClientRect().width > 10;
+  }
+  function put(e, k, v) { e.style.setProperty(k, v, "important"); }
+  function keep() {
+    if (matchMedia("print").matches || document.hidden) return;
+    var e = document.querySelector(TAG);
+    if (e && visible(e)) return;
+    if (e) e.remove();
+    host = document.createElement(TAG);
+    host.setAttribute("aria-hidden", "true");
+    var s = { all: "initial", position: "fixed", right: "5px", bottom: "2px", "z-index": "2147483647", "pointer-events": "none", display: "block", visibility: "visible", opacity: "1" };
+    for (var k in s) put(host, k, s[k]);
+    var r = host.attachShadow({ mode: "closed" });
+    box = document.createElement("span");
+    var b = { font: "8px/1.3 system-ui,sans-serif", letterSpacing: ".4px", padding: "1px 3px", borderRadius: "3px", whiteSpace: "nowrap", display: "block" };
+    for (var j in b) box.style[j] = b[j];
+    r.appendChild(box); paint();
+    document.documentElement.appendChild(host);
+  }
+  addEventListener("mousemove", function (m) {
+    var near = m.clientX > innerWidth - 70 && m.clientY > innerHeight - 16 - 2;
+    if (near && !timer && !open) timer = setTimeout(function () { open = true; paint(); }, 1200);
+    if (!near) { clearTimeout(timer); timer = 0; if (open) { open = false; paint(); } }
+  }, { passive: true });
+  addEventListener("beforeprint", function () { if (host) put(host, "display", "none"); });
+  addEventListener("afterprint", function () { if (host) put(host, "display", "block"); });
+  function start() { keep(); setInterval(keep, 3000); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  if (window.crypto && crypto.subtle) crypto.subtle.importKey("raw", bytes(K), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
+    .then(function (k) { return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, bytes(S), bytes(P)); })
+    .then(function (v) { ok = v; paint(); }, function () { ok = false; paint(); });
+})();
